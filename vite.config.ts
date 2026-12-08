@@ -23,6 +23,9 @@ export default defineConfig(({ mode }) => {
         '/llm': {
           target: env.FREELLMAPI_URL || 'http://localhost:3001',
           changeOrigin: true,
+          headers: env.DECODIFY_GATEWAY_TOKEN
+            ? { Authorization: `Bearer ${env.DECODIFY_GATEWAY_TOKEN}` }
+            : undefined,
           rewrite: (path) => path.replace(/^\/llm/, ''),
         },
       },

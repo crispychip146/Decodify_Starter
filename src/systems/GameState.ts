@@ -1,3 +1,4 @@
+import type { Wallet } from '@/compiler/CompilerRun';
 import { bus } from '@/core/EventBus';
 
 /**
@@ -26,6 +27,16 @@ class GameState {
   startLevel(levelId: string): void {
     this.currentLevelId = levelId;
     this.levelCoins = 0;
+  }
+
+  wallet(): Wallet {
+    return { coins: this.coins, levelCoins: this.levelCoins, score: this.score };
+  }
+
+  restoreWallet(wallet: Wallet): void {
+    this.coins = wallet.coins;
+    this.levelCoins = wallet.levelCoins;
+    this.score = wallet.score;
   }
 
   addCoin(): void {

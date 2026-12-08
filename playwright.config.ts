@@ -12,6 +12,7 @@ export default defineConfig({
   timeout: 45_000,
   fullyParallel: false,
   use: {
+    launchOptions: { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE },
     baseURL: 'http://localhost:4317',
     trace: 'retain-on-failure',
   },

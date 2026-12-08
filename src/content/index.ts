@@ -1,3 +1,8 @@
+import { PATCH_BASES, type PatchBase } from '@/compiler/patchRules';
+import { patchRect } from '@/compiler/targeting';
+import { CoreNode } from '@/entities/compiler/CoreNode';
+import { Checkpoint } from '@/entities/compiler/Checkpoint';
+import { PatchBlock } from '@/entities/compiler/PatchBlock';
 import { registerEntity } from '@/core/Registry';
 import { Coin } from '@/entities/Coin';
 import { Goal } from '@/entities/Goal';
@@ -83,3 +88,50 @@ registerEntity('npc.keeper', (scene, spec) => {
  */
 
 // Nothing else needed: importing this file runs the registrations.
+
+registerEntity('patch.block', (scene, spec) => {
+  const base = PATCH_BASES.includes(spec.base as PatchBase) ? (spec.base as PatchBase) : 'floor';
+  const tile = scene.level.tileSize;
+  const rect = patchRect(spec.x, spec.y, tile, Number(spec.w), Number(spec.h));
+  return new PatchBlock(
+    scene,
+    rect,
+    String(spec.id),
+    base,
+    String(spec.label ?? 'Patch block'),
+    typeof spec.round === 'number' ? spec.round : undefined,
+    typeof spec.travel === 'number' ? spec.travel * tile : 0,
+    typeof spec.ttlMs === 'number' ? spec.ttlMs : undefined,
+    typeof spec.link === 'string' && spec.link.trim() ? spec.link.trim() : undefined,
+  );
+});
+
+registerEntity('checkpoint', (scene, spec) => new Checkpoint(scene, spec.x, spec.y));
+
+registerEntity('compiler.sign', (scene, spec) =>
+  scene.add
+    .text(spec.x, spec.y, String(spec.text), {
+      fontFamily: 'monospace',
+      fontSize: '12px',
+      color: '#b9ecf4',
+      backgroundColor: '#122435',
+      padding: { x: 9, y: 6 },
+      wordWrap: { width: 220 },
+    })
+    .setOrigin(0, 0.5)
+    .setDepth(6),
+);
+
+registerEntity(
+  'npc.debugger',
+  (scene, spec) =>
+    new Npc(scene, spec.x, spec.y, {
+      name: 'Debugger',
+      lines: Array.isArray(spec.lines) ? spec.lines.map(String) : [],
+    }),
+);
+
+registerEntity(
+  'core.node',
+  (scene, spec) => new CoreNode(scene, spec.x, spec.y, Number(spec.round)),
+);

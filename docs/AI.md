@@ -31,7 +31,9 @@ This guide is optional. The base game never imports an AI module and never makes
 | `src/entities/Npc.ts`        | `setLines(lines)` to replace dialogue after creation                  |
 | `src/utils/validateLevel.ts` | `validateLevel()` / `assertValidLevel()` for generated maps           |
 
-Nothing is wired in. You choose the feature.
+The Live Compiler uses this gateway for its optional Debugger NPC. Set
+`VITE_DEBUGGER_AI=true` during a local or hosted gateway demo. The static
+competition build uses authored dialogue and hints.
 
 ---
 
@@ -55,14 +57,15 @@ cp .env.example .env.local
 
 ```dotenv
 VITE_AI_BASE_URL=/llm/v1
-VITE_AI_API_KEY=your-unified-key
+VITE_DEBUGGER_AI=true
+DECODIFY_GATEWAY_TOKEN=your-unified-key
 VITE_AI_MODEL=auto
 FREELLMAPI_URL=http://localhost:3001
 ```
 
 ### Option B: Any OpenAI-compatible `/v1` endpoint
 
-Point `FREELLMAPI_URL` at the provider's base URL (e.g., `https://api.groq.com/openai` or `https://generativelanguage.googleapis.com/v1beta/openai` with `VITE_AI_BASE_URL=/llm`), and set `VITE_AI_API_KEY` and `VITE_AI_MODEL` in `.env.local`. Never commit `.env.local`.
+Point `FREELLMAPI_URL` at the provider's base URL (e.g., `https://api.groq.com/openai` or `https://generativelanguage.googleapis.com/v1beta/openai` with `VITE_AI_BASE_URL=/llm`), and set the server-only `DECODIFY_GATEWAY_TOKEN` and the public `VITE_AI_MODEL` in `.env.local`. Never commit `.env.local`.
 
 Start the game:
 
@@ -289,8 +292,9 @@ The Vite proxy only exists in `npm run dev`. A production build is static, so:
 - **Never:** commit `.env.local`, or put a provider key in `import.meta.env`
   with a `VITE_` prefix. Anything `VITE_`-prefixed is public.
 
-`VITE_AI_BASE_URL` is public by design (it is a URL). `VITE_AI_API_KEY` is only
-acceptable for a throwaway local key on a machine you control.
+`VITE_AI_BASE_URL` is public by design. The browser client sends no provider
+authorization header. For development, Vite forwards `DECODIFY_GATEWAY_TOKEN`
+server-side. For hosting, configure authorization on your same-origin gateway.
 
 ---
 
@@ -310,15 +314,15 @@ acceptable for a throwaway local key on a machine you control.
 
 ## Troubleshooting
 
-| Symptom                          | Cause                                      | Fix                                                          |
-| -------------------------------- | ------------------------------------------ | ------------------------------------------------------------ |
-| `fetch('/llm/v1/models')` is 404 | gateway not on `:3001`, or wrong base path | set `FREELLMAPI_URL`; confirm `/v1` is the API root          |
-| Browser CORS error               | calling the gateway URL directly           | use `/llm/v1` through the dev proxy                          |
-| `401` / `403`                    | missing or wrong unified key               | set `VITE_AI_API_KEY` in `.env.local`, restart `npm run dev` |
-| Always `null`                    | gateway down, timeout, or model error      | check the gateway logs; call `/v1/models` first              |
-| Level starts then crashes        | invalid LevelDef slipped past validation   | call `validateLevel` in the `askJson` guard                  |
-| Dialogue never changes           | request finished after scene restart       | guard with `npc.active`; keep authored fallback lines        |
-| Works in dev, not in `dist/`     | no proxy in production                     | add a serverless proxy; never call the gateway directly      |
+| Symptom                          | Cause                                      | Fix                                                         |
+| -------------------------------- | ------------------------------------------ | ----------------------------------------------------------- |
+| `fetch('/llm/v1/models')` is 404 | gateway not on `:3001`, or wrong base path | set `FREELLMAPI_URL`; confirm `/v1` is the API root         |
+| Browser CORS error               | calling the gateway URL directly           | use `/llm/v1` through the dev proxy                         |
+| `401` / `403`                    | missing or wrong unified key               | set `DECODIFY_GATEWAY_TOKEN` locally, restart `npm run dev` |
+| Always `null`                    | gateway down, timeout, or model error      | check the gateway logs; call `/v1/models` first             |
+| Level starts then crashes        | invalid LevelDef slipped past validation   | call `validateLevel` in the `askJson` guard                 |
+| Dialogue never changes           | request finished after scene restart       | guard with `npc.active`; keep authored fallback lines       |
+| Works in dev, not in `dist/`     | no proxy in production                     | add a serverless proxy; never call the gateway directly     |
 
 ---
 

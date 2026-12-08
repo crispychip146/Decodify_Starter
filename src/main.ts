@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 // Side-effect import: registers every entity type used by level JSON.
 import '@/content';
 
+import { installSound } from '@/core/sfx';
 import { GAME } from '@/config/game';
 import { TUNING } from '@/config/physics';
 import { BootScene, PreloadScene, TitleScene } from '@/scenes/BootScene';
@@ -43,6 +44,7 @@ const config: Phaser.Types.Core.GameConfig = {
   ],
 };
 
+installSound();
 const game = new Phaser.Game(config);
 
 declare global {

@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { DEPTH } from '@/config/game';
+import { playSound } from '@/core/sfx';
 import { TUNING } from '@/config/physics';
 import { input } from '@/systems/InputManager';
 import { approach } from '@/utils/math';
@@ -37,6 +38,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   private buffer = 0;
   private jumpCutDone = true;
   private invulnUntil = 0;
+  private patchLaunching = false;
   private facing = 1;
 
   constructor(scene: Phaser.Scene, x: number, y: number, spec: PlayerSpec) {
@@ -71,6 +73,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     // Terminal velocity is enforced here so the tuning panel can change it.
     this.body.setMaxVelocity(TUNING.maxRun * 2.2, TUNING.maxFall);
 
+    if (this.patchLaunching && this.body.velocity.y >= 0) this.patchLaunching = false;
+
     // --- coyote time + jump buffer -------------------------------------
     this.coyote = onGround ? TUNING.coyoteMs : Math.max(0, this.coyote - delta);
     if (input.consumeJump()) this.buffer = TUNING.jumpBufferMs;
@@ -90,9 +94,10 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     // --- jump ------------------------------------------------------------
     // A grounded jump wins. If there is no coyote time left, the subclass gets
     // a chance to spend the press on an air jump instead.
-    if (this.buffer > 0) {
+    if (this.buffer > 0 && !this.patchLaunching) {
       if (this.coyote > 0) {
         this.body.setVelocityY(-TUNING.jumpVelocity);
+        playSound('jump');
         this.buffer = 0;
         this.coyote = 0;
         this.jumpCutDone = false;
@@ -139,9 +144,20 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     return false;
   }
 
+  launchFromPatch(): void {
+    this.bounce(TUNING.springVelocity);
+    this.coyote = 0;
+    this.buffer = 0;
+    input.consumeJump();
+    this.patchLaunching = true;
+  }
+
   springBounce(): void {
     this.body.setVelocityY(-TUNING.springVelocity);
-    this.jumpCutDone = false;
+    this.jumpCutDone = true;
+    this.coyote = 0;
+    this.buffer = 0;
+    input.consumeJump();
   }
 
   /**

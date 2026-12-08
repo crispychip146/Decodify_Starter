@@ -7,7 +7,7 @@
  * fully offline unless you wire it in.
  *
  * Rules for the optional AI track (see docs/AI.md):
- *   1. read the endpoint and key from env, never hardcode them;
+ *   1. keep the gateway token server-side and read only public configuration here;
  *   2. always keep a non-AI fallback;
  *   3. never await a model call inside the game loop.
  */
@@ -18,7 +18,6 @@ const REQUEST_TIMEOUT_MS = 25_000;
 
 export interface AiConfig {
   baseUrl: string;
-  apiKey: string;
   model: string;
 }
 
@@ -26,6 +25,8 @@ export interface AskOptions {
   /** Extra system instructions prepended to the prompt. */
   system?: string;
   temperature?: number;
+  timeoutMs?: number;
+  signal?: AbortSignal;
 }
 
 interface ChatMessage {
@@ -45,7 +46,6 @@ function env(key: string): string | undefined {
 export function aiConfig(): AiConfig {
   return {
     baseUrl: env('VITE_AI_BASE_URL') ?? DEFAULT_BASE_URL,
-    apiKey: env('VITE_AI_API_KEY') ?? '',
     model: env('VITE_AI_MODEL') ?? DEFAULT_MODEL,
   };
 }
@@ -55,9 +55,12 @@ export function aiConfig(): AiConfig {
  * CORS, timeout, bad status, empty reply) so callers can fall back silently.
  */
 export async function ask(prompt: string, options: AskOptions = {}): Promise<string | null> {
-  const { baseUrl, apiKey, model } = aiConfig();
+  const { baseUrl, model } = aiConfig();
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  const timeout = setTimeout(() => controller.abort(), options.timeoutMs ?? REQUEST_TIMEOUT_MS);
+  const abort = () => controller.abort();
+  if (options.signal?.aborted) abort();
+  else options.signal?.addEventListener('abort', abort, { once: true });
 
   const messages: ChatMessage[] = [];
   if (options.system) messages.push({ role: 'system', content: options.system });
@@ -68,7 +71,6 @@ export async function ask(prompt: string, options: AskOptions = {}): Promise<str
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        ...(apiKey ? { Authorization: `Bearer ${apiKey}` } : {}),
       },
       body: JSON.stringify({
         model,
@@ -87,6 +89,7 @@ export async function ask(prompt: string, options: AskOptions = {}): Promise<str
     return null;
   } finally {
     clearTimeout(timeout);
+    options.signal?.removeEventListener('abort', abort);
   }
 }
 

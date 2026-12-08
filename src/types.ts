@@ -1,3 +1,6 @@
+import type { PatchMode, PatchToken, PatchVerdict } from './compiler/patchRules';
+import type { RunRank } from './compiler/ranking';
+
 /**
  * Shared, framework-free types.
  *
@@ -47,12 +50,15 @@ export interface LevelDef {
   objects?: SpawnSpec[];
   /** Short line shown when the level starts. */
   hint?: string;
+  /** Optional maximum patch applications allowed (Refactor mode). */
+  patchBudget?: number;
 }
 
-export type ThemeName = 'meadow' | 'cave' | 'dusk';
+export type ThemeName = 'meadow' | 'cave' | 'dusk' | 'terminal';
 
 /** Theme colours + which tile textures to draw. */
 export interface Theme {
+  terminal?: boolean;
   sky: number;
   hillFar: number;
   hillNear: number;
@@ -62,6 +68,14 @@ export interface Theme {
 
 /** Payloads for the global event bus. Add your own events here. */
 export interface GameEvents {
+  'debugger:status': { source: 'offline' | 'ai' };
+  'encounter:progress': { round: number; total: number; complete: boolean };
+  'checkpoint:saved': Record<string, never>;
+  'patch:preview': { token: PatchToken; label?: string; view: PatchVerdict };
+  'patch:applied': { token: PatchToken; mode: PatchMode };
+  'patch:rejected': { reason: string };
+  'patch:log': { line: string; ok: boolean };
+  'assist:changed': Record<string, never>;
   'coins:changed': { coins: number };
   'lives:changed': { lives: number };
   'score:changed': { score: number };
@@ -86,4 +100,5 @@ export interface RunResult {
   coins: number;
   score: number;
   lives: number;
+  compilerStats?: { patches: number; deaths: number; elapsedMs?: number; rank?: RunRank };
 }

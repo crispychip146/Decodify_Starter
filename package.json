@@ -12,8 +12,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "validate": "tsx scripts/validate-levels.ts",
-    "check": "tsx scripts/verify-submission.ts",
+    "validate": "node --import tsx scripts/validate-levels.ts",
+    "check": "node --import tsx scripts/verify-submission.ts",
     "format": "prettier --write ."
   },
   "dependencies": {

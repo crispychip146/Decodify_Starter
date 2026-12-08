@@ -7,6 +7,7 @@ import { Spring } from '@/entities/Spring';
 import { Spikes } from '@/entities/Spikes';
 import { tileCenter } from '@/utils/math';
 import type { GameScene } from '@/scenes/GameScene';
+import type { Coin } from '@/entities/Coin';
 import type { Goal } from '@/entities/Goal';
 import type { LevelDef, TileKind } from '@/types';
 
@@ -90,13 +91,32 @@ export class LevelManager {
           case 'solid': {
             this.solidGrid.add(`${x},${y}`);
             const exposedTop = this.kindAt(x, y - 1) !== 'solid';
-            this.scene.add
-              .image(px, py, exposedTop ? TEX.tileGrass : TEX.tileDirt)
-              .setDepth(DEPTH.tiles);
+            if (this.def.theme === 'terminal') {
+              this.scene.add
+                .rectangle(px, py, this.tileSize, this.tileSize, 0x172a3c)
+                .setStrokeStyle(1, 0x223e52)
+                .setDepth(DEPTH.tiles);
+              if (exposedTop) {
+                this.scene.add
+                  .rectangle(px, py - this.tileSize / 2 + 1, this.tileSize, 2, 0x5399a8)
+                  .setDepth(DEPTH.tiles + 1);
+              }
+            } else {
+              this.scene.add
+                .image(px, py, exposedTop ? TEX.tileGrass : TEX.tileDirt)
+                .setDepth(DEPTH.tiles);
+            }
             break;
           }
           case 'oneway':
-            this.scene.add.image(px, py, TEX.tileOneway).setDepth(DEPTH.oneway);
+            if (this.def.theme === 'terminal') {
+              this.scene.add
+                .rectangle(px, py - this.tileSize / 2 + 4, this.tileSize, 8, 0x5e99af)
+                .setStrokeStyle(1, 0x94c9da)
+                .setDepth(DEPTH.oneway);
+            } else {
+              this.scene.add.image(px, py, TEX.tileOneway).setDepth(DEPTH.oneway);
+            }
             break;
           case 'spike':
             this.spawned.push(new Spikes(this.scene, px, py));
@@ -153,7 +173,8 @@ export class LevelManager {
   }
 
   private spawnObjects(): void {
-    for (const spec of this.def.objects ?? []) {
+    for (const [index, spec] of (this.def.objects ?? []).entries()) {
+      if (spec.type === 'coin' && this.scene.compilerRun?.hasCollected(index)) continue;
       const world = {
         ...spec,
         x: tileCenter(spec.x, this.tileSize),
@@ -164,6 +185,7 @@ export class LevelManager {
       if (!object) continue;
       this.spawned.push(object);
 
+      if (spec.type === 'coin') (object as Coin).levelObjectIndex = index;
       if (spec.type === 'goal') this.goal = object as Goal;
     }
   }

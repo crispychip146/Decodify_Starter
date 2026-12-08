@@ -1,3 +1,4 @@
+import { validatePatchObjects } from '../compiler/validatePatchObjects';
 import { EMPTY_CHARS, TILE_KINDS, kindForChar } from '../data/legend';
 import type { LevelDef, SpawnSpec, TileKind } from '../types';
 
@@ -135,6 +136,8 @@ export function validateLevel(raw: unknown, source = '<level>'): ValidationResul
       }
       if (object.type === 'goal') goals.push(object as SpawnSpec);
     });
+
+    validatePatchObjects(objects.filter(isRecord) as SpawnSpec[], width, height, fail);
 
     if (goals.length === 0) {
       fail('level has no `goal` object — it can never be completed');
